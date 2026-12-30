@@ -1,0 +1,17 @@
+{
+  "name": "TurkOrbit Uzay Savaşı",
+  "short_name": "TurkOrbit",
+  "start_url": "/TURKORBIT/index.html",
+  "scope": "/TURKORBIT/",
+  "display": "fullscreen",
+  "orientation": "portrait",
+  "background_color": "#020308",
+  "theme_color": "#020308",
+  "icons": [
+    {
+      "src": "https://flaticon.com",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}
