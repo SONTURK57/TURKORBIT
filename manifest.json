@@ -5,7 +5,7 @@
   "start_url": "/TURKORBIT/index.html",
   "scope": "/TURKORBIT/",
   "display": "fullscreen",
-  "orientation": "portrait",
+  "orientation": "landscape",
   "background_color": "#020308",
   "theme_color": "#020308",
   "icons": [
