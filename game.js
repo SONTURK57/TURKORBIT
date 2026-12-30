@@ -18,6 +18,7 @@ aegiskuantum:{name:'Aegis Kuantum',lv:6,hp:130,v:1.1,range:300,d:22,cd:120,bv:10
 vexboss:     {name:'VEX',     boss:true,lv:1,hp:450,v:.8, range:240,d:12,cd:80, bv:5,  fan:[0,.785,1.571,2.356,3.142,3.927,4.712,5.498],size:160,cr:350, xp:180,col:'#fb3'},
 azkharboss:  {name:'AZKHAR',  boss:true,lv:8,hp:700,v:1.3,range:200,d:16,cd:60, bv:7.5,fan:[-.4,-.2,0,.2,.4],size:190,cr:600, xp:300,col:'#f4a'}
 };
+const DAYANIKLILIK=2.5; // düşman canı çarpanı: büyütürsen daha zor ölürler
 const foeImg={};
 // Saydam boşlukları kırpıp görseli küçültür (daha net ve hızlı çizim)
 function trim(img){
@@ -198,7 +199,8 @@ const boss=want&&!ens.some(e=>e.b);
 const list=Object.keys(FOES).filter(k=>!!FOES[k].boss===boss&&L>=FOES[k].lv);
 const type=list[Math.floor(Math.random()*list.length)],t=FOES[type];
 let ex,ey;do{ex=Math.random()*W;ey=Math.random()*H;}while(Math.hypot(ex-p.x,ey-p.y)<550);
-const can=Math.round(t.hp*(1+(L-1)*.08));
+// Güçlendikçe düşman da dayanıklılaşır (yükseltmeler yine avantaj sağlar)
+const can=Math.round(t.hp*DAYANIKLILIK*(1+(L-1)*.08)*Math.pow(p.d*SHIPS[p.s].dm/15,.75));
 ens.push({type:type,x:ex,y:ey,hp:can,mh:can,a:0,cd:0,b:boss,r:t.size*.36});
 if(boss)say(t.name+' GELDİ!');
 }
