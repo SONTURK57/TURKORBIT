@@ -2,7 +2,7 @@ const c=document.getElementById('c'),x=c.getContext('2d'),ac=new(window.AudioCon
 c.width=innerWidth;c.height=innerHeight;
 
 const imgs={};
-['rumx.png','serx.png','dusman3.png','dusmanboss.png'].forEach(src=>{imgs[src]=new Image();imgs[src].src=src;});
+['rumx.png','serx.png','alix.png','dusman3.png','dusmanboss.png'].forEach(src=>{imgs[src]=new Image();imgs[src].src=src;});
 
 function snd(t){
 if(ac.state==='suspended')ac.resume();
@@ -15,7 +15,9 @@ o.start(n);o.stop(n+.18);
 }
 
 let sv=JSON.parse(localStorage.getItem('to_save'))||{};
-let p={x:1000,y:1000,vx:0,vy:0,a:0,ta:0,s:sv.s||'Phoenix',sp:sv.sp||4,d:sv.d||15,ms:sv.ms||50,sh:sv.ms||50,mh:sv.mh||100,hp:sv.mh||100,hit:0};
+// Eski gemi adlarıyla kayıtlı ilerlemeyi yeni adlara çevir
+sv.s={Phoenix:'RUMX',Vengeance:'SERX',Goliath:'ALIX'}[sv.s]||sv.s;
+let p={x:1000,y:1000,vx:0,vy:0,a:0,ta:0,s:sv.s||'RUMX',sp:sv.sp||4,d:sv.d||15,ms:sv.ms||50,sh:sv.ms||50,mh:sv.mh||100,hp:sv.mh||100,hit:0};
 let cr=sv.cr||0,kl=sv.kl||0,qi=sv.qi||0,qp=sv.qp||0,pause=false,ls=[],els=[],ens=[],crs=[],pts=[],jId=null,tk=0,locked=null;
 let qs=[{t:'Kristal Topla',tp:'c',m:5,r:100},{t:'Düşman Yok Et',tp:'k',m:3,r:150},{t:'Kristal Topla',tp:'c',m:10,r:200},{t:'Boss Avla',tp:'b',m:1,r:350}];
 let st=Array.from({length:220},()=>({x:Math.random()*W,y:Math.random()*H,r:Math.random()*2+.4,c:Math.random()>.7?'#8cf':'#fff',a:Math.random()}));
@@ -33,15 +35,16 @@ let nq=qs[qi%qs.length];qT.innerText=nq.m+' '+nq.t;qP.innerText=qp;qM.innerText=
 function ui(){sN.innerText=p.s;document.getElementById('cr').innerText=cr;document.getElementById('kl').innerText=kl;sh.innerText=Math.floor(p.sh);hp.innerText=Math.floor(p.hp);dL.innerText=p.d;sL.innerText=p.ms;}
 qChk();ui();
 
-const rank={Phoenix:0,Vengeance:1,Goliath:2};
+const rank={RUMX:0,SERX:1,ALIX:2};
+const SIZE={RUMX:54,SERX:60,ALIX:68};
 let firing=false,cool=0,shake=0,lastHit=999,msg='',msgT=0,txt=[];
 function say(m){msg=m;msgT=150;}
 function tog(){firing=false;pause=!pause;mod.style.display=pause?'block':'none';snd('c');}
 function ship(n,cost){
 if(rank[n]<=rank[p.s]){say('Bu gemiye zaten sahipsin');return;}
 if(cr<cost)return;cr-=cost;p.s=n;snd('c');
-if(n==='Vengeance'){p.sp=5.6;p.mh=150;p.hp=150;p.d+=10;}
-if(n==='Goliath'){p.sp=4.6;p.mh=250;p.hp=250;p.d+=25;p.ms+=100;}
+if(n==='SERX'){p.sp=5.6;p.mh=150;p.hp=150;p.d+=10;}
+if(n==='ALIX'){p.sp=4.6;p.mh=250;p.hp=250;p.d+=25;p.ms+=100;}
 p.sh=p.ms;
 save();ui();
 }
@@ -75,11 +78,13 @@ let near=ens.filter(e=>dist(e)<460).sort((a,b)=>dist(a)-dist(b))[0];
 if(!near)return;locked=near;
 }
 if(dist(locked)>520)return;
-let a=Math.atan2(locked.y-p.y,locked.x-p.x),pa=a+1.57;p.ta=a;
-let off=p.s==='Phoenix'?[0]:[-7,7],crit=Math.random()<.12;
+let want=Math.atan2(locked.y-p.y,locked.x-p.x);
+if(Math.abs(angDiff(p.a,want))>0.15)return; // burun hedefe dönmeden ateş yok
+let a=p.a,pa=a+Math.PI/2,nose=SIZE[p.s]/2;
+let off=p.s==='RUMX'?[0]:[-3,3],crit=Math.random()<.12;
 let dmg=p.d*(crit?2:1)/off.length;
-off.forEach(o=>ls.push({x:p.x+Math.cos(a)*16+Math.cos(pa)*o,y:p.y+Math.sin(a)*16+Math.sin(pa)*o,vx:Math.cos(a)*14,vy:Math.sin(a)*14,l:45,t:locked,d:dmg,crit:crit}));
-cool=p.s==='Goliath'?20:(p.s==='Vengeance'?14:18);
+off.forEach(o=>ls.push({x:p.x+Math.cos(a)*nose+Math.cos(pa)*o,y:p.y+Math.sin(a)*nose+Math.sin(pa)*o,vx:Math.cos(a)*14,vy:Math.sin(a)*14,l:45,t:locked,d:dmg,crit:crit}));
+cool=p.s==='ALIX'?20:(p.s==='SERX'?14:18);
 snd('l');
 }
 fBtn.ontouchstart=e=>{e.preventDefault();if(!pause)firing=true;};
@@ -93,9 +98,9 @@ if(hit){locked=hit;snd('c');}
 }
 });
 
+function angDiff(a,b){return Math.atan2(Math.sin(b-a),Math.cos(b-a));}
 function lerpAngle(a,b,t){
-let diff=((b-a+Math.PI*3)%(Math.PI*2))-Math.PI;
-return a+diff*t;
+return a+angDiff(a,b)*t;
 }
 
 function bm(bx,by,col,n){for(let i=0;i<n;i++){let a=Math.random()*6.28,s=Math.random()*4.5+1;pts.push({x:bx,y:by,vx:Math.cos(a)*s,vy:Math.sin(a)*s,c:col,a:1,r:Math.random()*3+1.5});}}
@@ -131,7 +136,10 @@ if(lastHit>180&&p.sh<p.ms){p.sh=Math.min(p.ms,p.sh+p.ms*.003);ui();}
 if(locked&&(!ens.includes(locked)||dist(locked)>550))locked=null;
 if(cool>0)cool--;
 if(firing&&cool<=0)shoot();
-p.a=lerpAngle(p.a,p.ta,0.18);
+// Ateş ederken hareket yönü ne olursa olsun burun hedefe bakar
+if(firing&&!locked)locked=ens.filter(e=>dist(e)<460).sort((a,b)=>dist(a)-dist(b))[0]||null;
+if(firing&&locked)p.ta=Math.atan2(locked.y-p.y,locked.x-p.x);
+p.a=lerpAngle(p.a,p.ta,firing&&locked?0.35:0.18);
 p.x=Math.max(35,Math.min(W-35,p.x+p.vx));p.y=Math.max(35,Math.min(H-35,p.y+p.vy));
 if(Math.hypot(p.vx,p.vy)>.4&&tk%2===0){
 let bx=p.x-Math.cos(p.a)*20,by=p.y-Math.sin(p.a)*20;
@@ -183,6 +191,15 @@ txt=txt.filter(t=>{t.y-=.8;t.a-=.025;return t.a>0;});
 }
 
 let last=0,acc=0;
+function drawAlix(px,py,ang){
+x.save();x.translate(px,py);x.rotate(ang);
+x.fillStyle='#c9d3e0';x.strokeStyle='#fb0';x.lineWidth=2;
+x.beginPath();x.moveTo(34,0);x.lineTo(4,-10);x.lineTo(-10,-30);x.lineTo(-22,-28);x.lineTo(-16,-9);x.lineTo(-30,0);
+x.lineTo(-16,9);x.lineTo(-22,28);x.lineTo(-10,30);x.lineTo(4,10);x.closePath();x.fill();x.stroke();
+x.fillStyle='#0df';x.beginPath();x.ellipse(6,0,9,4,0,0,6.28);x.fill();
+x.restore();
+}
+
 function loop(now=0){
 acc+=Math.min(now-last,100);last=now;
 while(acc>=1000/60){update();acc-=1000/60;}
@@ -226,10 +243,10 @@ x.fillStyle=e.b?'#f0f':'#f33';x.fillRect(e.x-w/2,e.y-sz/2-10,w*(e.hp/e.mh),5);
 drawSprite(e.b?imgs['dusmanboss.png']:imgs['dusman3.png'],e.x,e.y,e.a,sz,null);
 });
 
-let pImg=p.s==='Phoenix'?imgs['rumx.png']:imgs['serx.png'];
-let pSize=p.s==='Goliath'?68:(p.s==='Vengeance'?60:54);
-drawSprite(pImg,p.x,p.y,p.a,pSize,null);
-if(p.s==='Goliath'){x.strokeStyle='rgba(255,190,0,.5)';x.lineWidth=2;x.beginPath();x.arc(p.x,p.y,40,0,6.28);x.stroke();}
+let pImg=imgs[p.s.toLowerCase()+'.png'],pSize=SIZE[p.s];
+if(p.s==='ALIX'&&!(pImg.complete&&pImg.naturalWidth>0))drawAlix(p.x,p.y,p.a); // alix.png yüklenene kadar
+else drawSprite(pImg,p.x,p.y,p.a,pSize);
+if(p.s==='ALIX'){x.strokeStyle='rgba(255,190,0,.5)';x.lineWidth=2;x.beginPath();x.arc(p.x,p.y,40,0,6.28);x.stroke();}
 
 if(p.hit>0){p.hit--;x.strokeStyle=`rgba(0,220,255,${p.hit/12})`;x.lineWidth=3;x.beginPath();x.arc(p.x,p.y,38,0,6.28);x.stroke();}
 
