@@ -5,6 +5,11 @@ body{margin:0;overflow:hidden;background:#02040a;color:#fff;font-family:sans-ser
 #fBtn{position:fixed;bottom:28px;right:28px;z-index:9;width:74px;height:74px;border-radius:50%;background:#c22;border:2px solid #f99;color:#fff;font-weight:bold}
 #jB{position:fixed;bottom:22px;left:22px;z-index:9;width:108px;height:108px;border-radius:50%;background:#0af2;border:2px solid #0df7}
 #jS{position:absolute;top:33px;left:33px;width:42px;height:42px;border-radius:50%;background:#0af;border:1px solid #fff;pointer-events:none}
-#mod{display:none;position:fixed;top:50%;left:50%;z-index:20;transform:translate(-50%,-50%);width:85%;max-width:320px;background:#060e20f5;border:2px solid #0df;border-radius:10px;padding:12px}
+#mod{display:none;position:fixed;top:50%;left:50%;z-index:20;transform:translate(-50%,-50%);width:90%;max-width:360px;max-height:85vh;overflow-y:auto;touch-action:pan-y;background:#060e20f5;border:2px solid #0df;border-radius:10px;padding:12px}
 .r{display:flex;justify-content:space-between;align-items:center;background:#ffffff12;padding:7px 9px;border-radius:6px;margin-bottom:6px;font-size:12px}
 .r button{background:#095;border:none;color:#fff;padding:5px 9px;border-radius:5px;font-weight:bold}
+.r img{width:56px;height:34px;object-fit:contain;margin-right:8px}
+.r span{flex:1}
+.r small{display:block;color:#8ab;font-size:10px}
+.r button.buy{background:#d80}
+.r button.on{background:#456}
