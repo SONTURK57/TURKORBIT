@@ -3,11 +3,11 @@ c.width=innerWidth;c.height=innerHeight;
 
 // GEMİLER: fiyat, hız, can, hasar çarpanı, ek kalkan, atış aralığı (küçük = hızlı), namlu sayısı, boy
 const SHIPS={
-RUMX:{price:0,   sp:4.2,mh:100,dm:1,  sb:0,  cd:18,gun:1,size:72, info:'Dengeli başlangıç gemisi'},
-GULX:{price:500, sp:6,  mh:130,dm:1.2,sb:20, cd:14,gun:2,size:76, info:'En hızlı avcı'},
-SAMX:{price:1500,sp:5.2,mh:200,dm:1.5,sb:50, cd:15,gun:2,size:82, info:'Güçlü savaş uçağı'},
-NAZX:{price:4000,sp:4.4,mh:320,dm:2,  sb:100,cd:16,gun:3,size:90, info:'Ağır silahlı'},
-SERX:{price:9000,sp:3.8,mh:500,dm:2.6,sb:200,cd:20,gun:4,size:110,info:'Dev zırhlı'}
+RUMX:{lv:1,price:0,   sp:4.2,mh:100,dm:1,  sb:0,  cd:18,gun:1,size:72, info:'Dengeli başlangıç gemisi'},
+GULX:{lv:3,price:500, sp:6,  mh:130,dm:1.2,sb:20, cd:14,gun:2,size:76, info:'En hızlı avcı'},
+SAMX:{lv:6,price:1500,sp:5.2,mh:200,dm:1.5,sb:50, cd:15,gun:2,size:82, info:'Güçlü savaş uçağı'},
+NAZX:{lv:10,price:4000,sp:4.4,mh:320,dm:2,  sb:100,cd:16,gun:3,size:90, info:'Ağır silahlı'},
+SERX:{lv:15,price:9000,sp:3.8,mh:500,dm:2.6,sb:200,cd:20,gun:4,size:110,info:'Dev zırhlı'}
 };
 const imgs={};
 ['dusman3.png','dusmanboss.png'].forEach(src=>{imgs[src]=new Image();imgs[src].src=src;});
@@ -51,6 +51,11 @@ const OLD={Phoenix:'RUMX',Vengeance:'SERX',Goliath:'NAZX',ALIX:'NAZX'};
 let owned=[...new Set(['RUMX',...(sv.own||[]),sv.s||'RUMX'].map(n=>OLD[n]||n))].filter(n=>SHIPS[n]);
 let cur=OLD[sv.s]||sv.s;if(!SHIPS[cur])cur='RUMX';
 let p={x:1000,y:1000,vx:0,vy:0,a:0,ta:0,s:cur,d:sv.d||15,ms:sv.ms||50,hit:0};
+// SEVİYE SİSTEMİ: L. seviyeye ulaşmak için toplam 50*L*(L-1) XP gerekir
+let xp=sv.xp!==undefined?sv.xp:(sv.kl||0)*20; // eski leşlerin XP'si sayılır
+const xpFor=l=>50*l*(l-1);
+const level=()=>Math.floor((1+Math.sqrt(1+xp/12.5))/2);
+const guc=()=>1+(level()-1)*.03; // her seviye +%3 hasar
 p.sp=SHIPS[cur].sp;p.mh=SHIPS[cur].mh;p.hp=p.mh;
 const maxSh=()=>p.ms+SHIPS[p.s].sb;
 p.sh=maxSh();
@@ -63,7 +68,7 @@ let pl=[
 {x:880,y:1620,r:105,c1:'#1d7a68',c2:'#051c17',ring:true}
 ];
 
-function save(){localStorage.setItem('to_save',JSON.stringify({own:owned,s:p.s,d:p.d,ms:p.ms,cr:cr,kl:kl,qi:qi,qp:qp}));}
+function save(){localStorage.setItem('to_save',JSON.stringify({xp:xp,own:owned,s:p.s,d:p.d,ms:p.ms,cr:cr,kl:kl,qi:qi,qp:qp}));}
 function qChk(tp){
 let q=qs[qi%qs.length];if(tp&&q.tp===tp&&++qp>=q.m){cr+=q.r;qi++;qp=0;snd('c');}
 let nq=qs[qi%qs.length];qT.innerText=nq.m+' '+nq.t;qP.innerText=qp;qM.innerText=nq.m;qR.innerText=nq.r;save();
@@ -81,14 +86,15 @@ ships=document.createElement('div');ships.id='ships';mod.querySelector('h3').aft
 mod.style.maxHeight='85vh';mod.style.overflowY='auto';mod.style.touchAction='pan-y';
 }
 ships.innerHTML=Object.entries(SHIPS).map(([n,v])=>{
-let has=owned.includes(n),label=n===p.s?'Kullanımda':(has?'Seç':v.price+' Cr');
-return `<div class="r"><img id="img${n}" width="56" src="${sprites[n]?sprites[n].toDataURL():n+'.png'}" alt=""><span><b>${n}</b> ${v.info}<small>Can ${v.mh} · Hız ${v.sp} · Hasar x${v.dm}</small></span><button class="${n===p.s?'on':(has?'own':'buy')}" onclick="ship('${n}')">${label}</button></div>`;
+let has=owned.includes(n),kilit=!has&&level()<v.lv,label=n===p.s?'Kullanımda':(has?'Seç':(kilit?'Seviye '+v.lv:v.price+' Cr'));
+return `<div class="r"><img id="img${n}" width="56" src="${sprites[n]?sprites[n].toDataURL():n+'.png'}" alt=""><span><b>${n}</b> ${v.info}<small>Can ${v.mh} · Hız ${v.sp} · Hasar x${v.dm}</small></span><button class="${n===p.s||kilit?'on':(has?'own':'buy')}" onclick="ship('${n}')">${label}</button></div>`;
 }).join('');
 }
 // Alınan gemiler arasında ücretsiz geçiş yapılır
 function ship(n){
 if(n===p.s)return;
 if(!owned.includes(n)){
+if(level()<SHIPS[n].lv){say('Seviye '+SHIPS[n].lv+' gerekli');tog();return;}
 if(cr<SHIPS[n].price){say('Yetersiz kredi');tog();return;}
 cr-=SHIPS[n].price;owned.push(n);
 }
@@ -131,7 +137,7 @@ let want=Math.atan2(locked.y-p.y,locked.x-p.x);
 if(Math.abs(angDiff(p.a,want))>0.15)return; // burun hedefe dönmeden ateş yok
 const v=SHIPS[p.s];
 let a=p.a,pa=a+Math.PI/2,nose=v.size/2,crit=Math.random()<.12;
-let dmg=p.d*v.dm*(crit?2:1)/v.gun;
+let dmg=p.d*v.dm*guc()*(crit?2:1)/v.gun;
 for(let i=0;i<v.gun;i++){
 let o=(i-(v.gun-1)/2)*5;
 ls.push({x:p.x+Math.cos(a)*nose+Math.cos(pa)*o,y:p.y+Math.sin(a)*nose+Math.sin(pa)*o,vx:Math.cos(a)*14,vy:Math.sin(a)*14,l:45,t:locked,d:dmg,crit:crit});
@@ -163,7 +169,8 @@ if(ens.length<12){
 let want=qs[qi%qs.length].tp==='b'||(kl>0&&kl%5===0);
 let b=want&&!ens.some(e=>e.b),ex,ey;
 do{ex=Math.random()*W;ey=Math.random()*H;}while(Math.hypot(ex-p.x,ey-p.y)<550);
-ens.push({x:ex,y:ey,hp:b?250:45,mh:b?250:45,a:0,cd:0,b:b});
+const can=Math.round((b?250:45)*(1+(level()-1)*.08));
+ens.push({x:ex,y:ey,hp:can,mh:can,a:0,cd:0,b:b});
 if(b)say('BOSS GELDİ!');
 }
 if(crs.length<25)crs.push({x:Math.random()*W,y:Math.random()*H});
@@ -181,12 +188,20 @@ const hh=len*s.height/s.width;
 x.save();x.translate(p.x,p.y);x.rotate(p.a);x.drawImage(s,-len/2,-hh/2,len,hh);x.restore();
 }
 
+function gainXp(n){
+const eski=level();xp+=n;
+if(level()>eski){
+cr+=level()*100;p.hp=p.mh;p.sh=maxSh();
+say('SEVİYE '+level()+'! +'+level()*100+' Cr');snd('c');bm(p.x,p.y,'#fd0',40);
+}
+save();ui();
+}
 function damage(e,d,crit){
 e.hp-=d;
 txt.push({x:e.x+(Math.random()-.5)*30,y:e.y-30,s:Math.round(d),c:crit?'#fd0':'#fff',a:1});
 if(e.hp<=0){
 if(locked===e)locked=null;bm(e.x,e.y,e.b?'#f0f':'#fa0',e.b?35:18);shake=e.b?18:6;
-cr+=e.b?250:60;kl++;qChk(e.b?'b':'k');ens.splice(ens.indexOf(e),1);snd('b');ui();
+cr+=e.b?250:60;kl++;gainXp(e.b?150:20);qChk(e.b?'b':'k');ens.splice(ens.indexOf(e),1);snd('b');ui();
 }
 }
 
@@ -203,7 +218,7 @@ if(k==='rocket'){
 let t=locked&&ens.includes(locked)&&dist(locked)<600?locked:ens.filter(e=>dist(e)<600).sort((a,b)=>dist(a)-dist(b))[0];
 if(!t){say('Menzilde düşman yok');return;}
 locked=t;
-ls.push({x:p.x,y:p.y,vx:Math.cos(p.a)*9,vy:Math.sin(p.a)*9,l:110,t:t,d:p.d*SHIPS[p.s].dm*5,crit:true,rocket:true});
+ls.push({x:p.x,y:p.y,vx:Math.cos(p.a)*9,vy:Math.sin(p.a)*9,l:110,t:t,d:p.d*SHIPS[p.s].dm*guc()*5,crit:true,rocket:true});
 }
 if(k==='guard')guardT=4*60;
 if(k==='boost')boostT=3*60;
@@ -248,7 +263,7 @@ pts.push({x:bx+(Math.random()-.5)*4,y:by+(Math.random()-.5)*4,vx:-p.vx*.2,vy:-p.
 }
 crs=crs.filter(o=>{
 if(Math.hypot(p.x-o.x,p.y-o.y)>=34)return true;
-bm(o.x,o.y,'#0fc',8);cr+=15;snd('c');qChk('c');ui();return false;
+bm(o.x,o.y,'#0fc',8);cr+=15;snd('c');gainXp(5);qChk('c');ui();return false;
 });
 ls=ls.filter(l=>{
 if(l.t&&ens.includes(l.t)){let a=Math.atan2(l.t.y-l.y,l.t.x-l.x),v=l.rocket?9:14;l.vx=Math.cos(a)*v;l.vy=Math.sin(a)*v;}
@@ -359,6 +374,10 @@ x.textAlign='center';x.font='bold 14px sans-serif';
 txt.forEach(t=>{x.globalAlpha=t.a;x.fillStyle=t.c;x.fillText(t.s,t.x,t.y);});x.globalAlpha=1;
 x.restore();
 if(msgT>0){msgT--;x.textAlign='center';x.font='bold 18px sans-serif';x.fillStyle='#fd0';x.fillText(msg,c.width/2,c.height*.3);}
+
+const L=level(),oran=(xp-xpFor(L))/(xpFor(L+1)-xpFor(L));
+x.fillStyle='#061226dd';x.fillRect(10,80,190,18);x.fillStyle='#a6f';x.fillRect(10,80,190*oran,18);
+x.fillStyle='#fff';x.font='bold 11px sans-serif';x.textAlign='center';x.fillText('Seviye '+L+'  ·  '+(xp-xpFor(L))+'/'+(100*L)+' XP',105,93);
 
 let mx=c.width-110,my=10,ms=100;
 x.fillStyle='#061226dd';x.fillRect(mx,my,ms,ms);x.strokeStyle='#0af';x.lineWidth=1.5;x.strokeRect(mx,my,ms,ms);
