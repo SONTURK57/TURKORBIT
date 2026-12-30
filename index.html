@@ -1,13 +1,17 @@
 <!DOCTYPE html>
-<html>
-<head><link rel="manifest" href="manifest.json">
+<html lang="tr">
+<head>
 <meta charset="UTF-8">
+<link rel="manifest" href="manifest.json">
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>TurkOrbit</title>
 <style>
 body{margin:0;overflow:hidden;background:#020308;color:#fff;font-family:sans-serif;touch-action:none}
-#hud{position:fixed;top:10px;left:10px;background:#0a1428cc;border:1px solid #0af;padding:6px 10px;border-radius:6px;font-size:12px}
+#hud{position:fixed;top:10px;left:10px;background:#0a1428cc;border:1px solid #0af;padding:6px 10px;border-radius:6px;font-size:12px;pointer-events:none}
 #hBtn{position:fixed;top:10px;right:10px;z-index:9;background:#06b;border:1px solid #0df;color:#fff;padding:8px 12px;border-radius:6px;font-weight:bold}
-#fBtn{position:fixed;bottom:25px;right:25px;z-index:9;width:70px;height:70px;border-radius:50%;background:#c22;border:2px solid #f88;color:#fff;font-weight:bold}
+#fBtn{position:fixed;bottom:30px;right:30px;z-index:9;width:75px;height:75px;border-radius:50%;background:radial-gradient(circle,#f33,#900);border:2px solid #f88;color:#fff;font-weight:bold;font-size:15px}
+#joyBase{position:fixed;bottom:25px;left:25px;z-index:9;width:110px;height:110px;border-radius:50%;background:rgba(0,170,255,0.15);border:2px solid rgba(0,221,255,0.5)}
+#joyStick{position:absolute;top:33px;left:33px;width:44px;height:44px;border-radius:50%;background:radial-gradient(circle,#0df,#06b);box-shadow:0 0 10px #0df;pointer-events:none}
 #modal{display:none;position:fixed;top:50%;left:50%;z-index:20;transform:translate(-50%,-50%);width:85%;max-width:320px;background:#081024f5;border:2px solid #0df;border-radius:10px;padding:12px}
 .row{display:flex;justify-content:space-between;align-items:center;background:#ffffff12;padding:8px;border-radius:6px;margin-bottom:6px;font-size:12px}
 button{cursor:pointer}
@@ -16,6 +20,7 @@ button{cursor:pointer}
 <body>
 <div id="hud">Gemi: <b id="sN">Phoenix</b> | Kredi: <b id="cr" style="color:#fd0">0</b><br>Kalkan: <b id="sh" style="color:#0df">50</b> | Can: <b id="hp" style="color:#0f8">100</b> | Leş: <b id="kl">0</b></div>
 <button id="hBtn" onclick="tog()">HANGAR</button>
+<div id="joyBase"><div id="joyStick"></div></div>
 <button id="fBtn">ATEŞ</button>
 <div id="modal">
 <h3 style="margin:0 0 8px;color:#0df;text-align:center">HANGAR</h3>
@@ -30,17 +35,16 @@ button{cursor:pointer}
 <script>
 const c=document.getElementById('c'),x=c.getContext('2d');
 c.width=innerWidth;c.height=innerHeight;
-let p={x:c.width/2,y:c.height/2,tx:c.width/2,ty:c.height/2,a:0,s:'Phoenix',sp:3.2,d:15,ms:50,sh:50,mh:100,hp:100};
-let cr=0,kl=0,pause=false,ls=[],els=[],ens=[],crs=[],exs=[];
+let p={x:c.width/2,y:c.height/2,vx:0,vy:0,a:0,s:'Phoenix',sp:3.5,d:15,ms:50,sh:50,mh:100,hp:100};
+let cr=0,kl=0,pause=false,ls=[],els=[],ens=[],crs=[],exs=[],joyId=null;
 let st=Array.from({length:80},()=>({x:Math.random()*c.width,y:Math.random()*c.height,r:Math.random()*2}));
-function ui(){
-sN.innerText=p.s;cr.innerText=cr;kl.innerText=kl;sh.innerText=Math.floor(p.sh);hp.innerText=Math.floor(p.hp);dL.innerText=p.d;sL.innerText=p.ms;
-}
+
+function ui(){sN.innerText=p.s;cr.innerText=cr;kl.innerText=kl;sh.innerText=Math.floor(p.sh);hp.innerText=Math.floor(p.hp);dL.innerText=p.d;sL.innerText=p.ms;}
 function tog(){pause=!pause;modal.style.display=pause?'block':'none';}
 function ship(n,cost){
 if(cr<cost)return;cr-=cost;p.s=n;
-if(n==='Vengeance'){p.sp=4.8;p.mh=150;p.hp=150;p.d+=10;}
-if(n==='Goliath'){p.sp=3.8;p.mh=250;p.hp=250;p.d+=25;p.ms+=100;p.sh=p.ms;}
+if(n==='Vengeance'){p.sp=5.2;p.mh=150;p.hp=150;p.d+=10;}
+if(n==='Goliath'){p.sp=4.0;p.mh=250;p.hp=250;p.d+=25;p.ms+=100;p.sh=p.ms;}
 ui();
 }
 function upg(t){
@@ -49,23 +53,61 @@ if(t==='s'&&cr>=100){cr-=100;p.ms+=30;p.sh=p.ms;}
 if(t==='r'&&cr>=50){cr-=50;p.hp=p.mh;p.sh=p.ms;}
 ui();
 }
-c.ontouchstart=e=>{if(!pause){p.tx=e.touches[0].clientX;p.ty=e.touches[0].clientY;}};
-fBtn.ontouchstart=e=>{
+
+// Çoklu Dokunmatik (Multi-Touch) Destekli Joystick Kontrolü
+joyBase.addEventListener('touchstart',e=>{
+e.preventDefault();if(pause)return;
+let t=e.changedTouches[0];joyId=t.identifier;moveJoy(t);
+},{passive:false});
+
+joyBase.addEventListener('touchmove',e=>{
+e.preventDefault();if(pause)return;
+for(let i=0;i<e.changedTouches.length;i++){
+if(e.changedTouches[i].identifier===joyId)moveJoy(e.changedTouches[i]);
+}
+},{passive:false});
+
+function resetJoy(e){
+for(let i=0;i<e.changedTouches.length;i++){
+if(e.changedTouches[i].identifier===joyId){
+joyId=null;joyStick.style.transform='translate(0px,0px)';p.vx=0;p.vy=0;
+}
+}
+}
+joyBase.addEventListener('touchend',resetJoy);
+joyBase.addEventListener('touchcancel',resetJoy);
+
+function moveJoy(t){
+let r=joyBase.getBoundingClientRect();
+let cx=r.left+r.width/2,cy=r.top+r.height/2;
+let dx=t.clientX-cx,dy=t.clientY-cy;
+let maxR=33,dist=Math.hypot(dx,dy);
+if(dist>maxR){dx=(dx/dist)*maxR;dy=(dy/dist)*maxR;}
+joyStick.style.transform=`translate(${dx}px,${dy}px)`;
+p.vx=(dx/maxR)*p.sp;p.vy=(dy/maxR)*p.sp;
+if(dist>3)p.a=Math.atan2(dy,dx);
+}
+
+// Ateş Etme Butonu (Joystick ile aynı anda basılabilir)
+fBtn.addEventListener('touchstart',e=>{
 e.preventDefault();if(pause||!ens.length)return;
 let t=ens[0],a=Math.atan2(t.y-p.y,t.x-p.x);p.a=a;
 if(p.s==='Phoenix')ls.push({x:p.x,y:p.y,vx:Math.cos(a)*11,vy:Math.sin(a)*11});
 else{let pa=a+1.57;ls.push({x:p.x+Math.cos(pa)*8,y:p.y+Math.sin(pa)*8,vx:Math.cos(a)*12,vy:Math.sin(a)*12},{x:p.x-Math.cos(pa)*8,y:p.y-Math.sin(pa)*8,vx:Math.cos(a)*12,vy:Math.sin(a)*12});}
-};
+},{passive:false});
+
 setInterval(()=>{
 if(pause)return;
 if(ens.length<4){let b=(kl>0&&kl%5===0&&!ens.some(e=>e.b));ens.push({x:Math.random()*c.width,y:b?40:Math.random()*c.height,hp:b?200:40,mh:b?200:40,a:0,cd:0,b:b});}
 if(crs.length<6)crs.push({x:Math.random()*c.width,y:Math.random()*c.height});
 },2000);
+
 function loop(){
 if(!pause){
 if(p.sh<p.ms){p.sh+=0.04;ui();}
-let dx=p.tx-p.x,dy=p.ty-p.y,ds=Math.hypot(dx,dy);
-if(ds>5){p.a=Math.atan2(dy,dx);p.x+=(dx/ds)*p.sp;p.y+=(dy/ds)*p.sp;}
+p.x=Math.max(20,Math.min(c.width-20,p.x+p.vx));
+p.y=Math.max(20,Math.min(c.height-20,p.y+p.vy));
+
 crs.forEach((o,i)=>{if(Math.hypot(p.x-o.x,p.y-o.y)<30){crs.splice(i,1);cr+=15;ui();}});
 ls.forEach((l,li)=>{
 l.x+=l.vx;l.y+=l.vy;
@@ -93,7 +135,6 @@ exs.forEach((e,i)=>{e.r+=2;e.a-=.04;if(e.a<=0)exs.splice(i,1);});
 }
 x.fillStyle='#040816';x.fillRect(0,0,c.width,c.height);
 x.fillStyle='#fff';st.forEach(s=>x.fillRect(s.x,s.y,s.r,s.r));
-x.strokeStyle='#0df6';x.beginPath();x.arc(p.tx,p.ty,10,0,6.28);x.stroke();
 x.fillStyle='#0fc';crs.forEach(o=>{x.beginPath();x.arc(o.x,o.y,6,0,6.28);x.fill();});
 ens.forEach(e=>{
 let w=e.b?60:36;x.fillStyle='#500';x.fillRect(e.x-w/2,e.y-30,w,4);x.fillStyle=e.b?'#f0f':'#f33';x.fillRect(e.x-w/2,e.y-30,w*(e.hp/e.mh),4);
