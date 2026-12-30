@@ -74,9 +74,15 @@ let firing=false,cool=0,shake=0,lastHit=999,msg='',msgT=0,txt=[];
 function say(m){msg=m;msgT=150;}
 function tog(){firing=false;jId=null;p.vx=0;p.vy=0;jS.style.transform='translate3d(0,0,0)';pause=!pause;if(pause)hangar();mod.style.display=pause?'block':'none';snd('c');}
 function hangar(){
+let ships=document.getElementById('ships');
+if(!ships){ // telefonda eski index.html kaldıysa listeyi kendimiz ekleriz
+mod.querySelectorAll('.r').forEach(r=>{if(r.innerHTML.includes('ship('))r.remove();});
+ships=document.createElement('div');ships.id='ships';mod.querySelector('h3').after(ships);
+mod.style.maxHeight='85vh';mod.style.overflowY='auto';mod.style.touchAction='pan-y';
+}
 ships.innerHTML=Object.entries(SHIPS).map(([n,v])=>{
 let has=owned.includes(n),label=n===p.s?'Kullanımda':(has?'Seç':v.price+' Cr');
-return `<div class="r"><img id="img${n}" src="${sprites[n]?sprites[n].toDataURL():n+'.png'}" alt=""><span><b>${n}</b> ${v.info}<small>Can ${v.mh} · Hız ${v.sp} · Hasar x${v.dm}</small></span><button class="${n===p.s?'on':(has?'own':'buy')}" onclick="ship('${n}')">${label}</button></div>`;
+return `<div class="r"><img id="img${n}" width="56" src="${sprites[n]?sprites[n].toDataURL():n+'.png'}" alt=""><span><b>${n}</b> ${v.info}<small>Can ${v.mh} · Hız ${v.sp} · Hasar x${v.dm}</small></span><button class="${n===p.s?'on':(has?'own':'buy')}" onclick="ship('${n}')">${label}</button></div>`;
 }).join('');
 }
 // Alınan gemiler arasında ücretsiz geçiş yapılır
