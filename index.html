@@ -2,26 +2,26 @@
 <html lang="tr">
 <head>
 <meta charset="UTF-8">
+<title>TurkOrbit</title>
 <link rel="manifest" href="manifest.json">
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=10">
 </head>
 <body>
-<div id="hud">Gemi: <b id="sN" style="color:#0ff">Phoenix</b> | Kredi: <b id="cr" style="color:#fd0">0</b><br>Kalkan: <b id="sh" style="color:#0df">50</b> | Can: <b id="hp" style="color:#0f8">100</b> | Leş: <b id="kl">0</b></div>
+<div id="hud">Gemi: <b id="sN" style="color:#0ff">RUMX</b> | Kredi: <b id="cr" style="color:#fd0">0</b><br>Kalkan: <b id="sh" style="color:#0df">50</b> | Can: <b id="hp" style="color:#0f8">100</b> | Leş: <b id="kl">0</b></div>
 <div id="qB">Görev: <b id="qT">5 Kristal Topla</b> (<span id="qP">0</span>/<span id="qM">5</span>) | Ödül: <b id="qR" style="color:#fd0">100</b> Cr</div>
 <button id="hBtn" onclick="tog()">HANGAR</button>
 <div id="jB"><div id="jS"></div></div>
 <button id="fBtn">ATEŞ</button>
 <div id="mod">
 <h3 style="margin:0 0 8px;color:#0df;text-align:center">HANGAR</h3>
-<div class="r"><span><b>Vengeance</b> (Hız+Çift)</span><button style="background:#d80" onclick="ship('Vengeance',250)">250 Cr</button></div>
-<div class="r"><span><b>Goliath</b> (250 Can+Ağır)</span><button style="background:#d80" onclick="ship('Goliath',600)">600 Cr</button></div>
+<div id="ships"></div>
 <div class="r"><span><b>LF-3</b> (Hasar: <i id="dL">15</i>)</span><button onclick="upg('d')">100 Cr</button></div>
 <div class="r"><span><b>Kalkan</b> (Maks: <i id="sL">50</i>)</span><button onclick="upg('s')">100 Cr</button></div>
 <div class="r"><span><b>Tamir</b> (Full Can)</span><button style="background:#08c" onclick="upg('r')">50 Cr</button></div>
 <button style="width:100%;padding:8px;background:#c33;color:#fff;border:none;border-radius:6px;font-weight:bold" onclick="tog()">KAPAT</button>
 </div>
 <canvas id="c"></canvas>
-<script src="game.js?v=7"></script>
+<script src="game.js?v=10"></script>
 </body>
 </html>
