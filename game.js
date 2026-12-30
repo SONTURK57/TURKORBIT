@@ -89,13 +89,22 @@ p.sh=maxSh();
 let cr=sv.cr||0,kl=sv.kl||0,qi=sv.qi||0,qp=sv.qp||0,pause=false,ls=[],els=[],ens=[],crs=[],pts=[],jId=null,tk=0,locked=null;
 let qs=[{t:'Kristal Topla',tp:'c',m:5,r:100},{t:'Düşman Yok Et',tp:'k',m:3,r:150},{t:'Kristal Topla',tp:'c',m:10,r:200},{t:'Boss Avla',tp:'b',m:1,r:350}];
 let st=Array.from({length:220},()=>({x:Math.random()*W,y:Math.random()*H,r:Math.random()*2+.4,c:Math.random()>.7?'#8cf':'#fff',a:Math.random()}));
-let pl=[
-{x:420,y:420,r:95,c1:'#2e6bc6',c2:'#08162e',ring:true},
-{x:1550,y:580,r:130,c1:'#7a2896',c2:'#180521',ring:false},
-{x:880,y:1620,r:105,c1:'#1d7a68',c2:'#051c17',ring:true}
+// HARİTALAR: lv=giriş seviyesi, foes/bosses=düşmanlar, hp/dmg/odul=çarpanlar, portals=[x,y,hedef harita]
+const MAPS=[
+{name:'Anadolu Sektörü',lv:1,bg:'#02050d',grid:'rgba(0,170,255,0.06)',foes:['korsan','ksenomanta'],bosses:['vexboss'],hp:1,dmg:1,odul:1,
+portals:[[1850,1000,1]],
+planets:[{x:420,y:420,r:95,c1:'#2e6bc6',c2:'#08162e',ring:true},{x:1550,y:580,r:130,c1:'#7a2896',c2:'#180521'},{x:880,y:1620,r:105,c1:'#1d7a68',c2:'#051c17',ring:true}]},
+{name:'Nebula Bölgesi',lv:6,bg:'#0c0418',grid:'rgba(190,90,255,0.08)',foes:['ksenomanta','aegiskuantum'],bosses:['vexboss','azkharboss'],hp:1.3,dmg:1.3,odul:1.6,
+portals:[[150,1000,0],[1000,150,2]],
+planets:[{x:600,y:500,r:170,c1:'#b0369a',c2:'#21051d',ring:true},{x:1500,y:1400,r:120,c1:'#4a45c0',c2:'#0a0826'},{x:450,y:1650,r:70,c1:'#d06a9a',c2:'#2a0815'}]},
+{name:'Kızıl Uçurum',lv:12,bg:'#140303',grid:'rgba(255,80,60,0.08)',foes:['korsan','ksenomanta','aegiskuantum'],bosses:['azkharboss'],hp:1.8,dmg:1.8,odul:2.5,
+portals:[[1000,1850,1]],
+planets:[{x:1000,y:700,r:220,c1:'#c0391b',c2:'#1c0402'},{x:300,y:1400,r:90,c1:'#e08a20',c2:'#271003',ring:true},{x:1700,y:400,r:75,c1:'#8a2020',c2:'#170303'}]}
 ];
+let harita=MAPS[sv.map]?sv.map:0,portalBekle=90;
 
-function save(){localStorage.setItem('to_save',JSON.stringify({xp:xp,own:owned,s:p.s,d:p.d,ms:p.ms,cr:cr,kl:kl,qi:qi,qp:qp}));}
+
+function save(){localStorage.setItem('to_save',JSON.stringify({map:harita,xp:xp,own:owned,s:p.s,d:p.d,ms:p.ms,cr:cr,kl:kl,qi:qi,qp:qp}));}
 function qChk(tp){
 let q=qs[qi%qs.length];if(tp&&q.tp===tp&&++qp>=q.m){cr+=q.r;qi++;qp=0;snd('c');}
 let nq=qs[qi%qs.length];qT.innerText=nq.m+' '+nq.t;qP.innerText=qp;qM.innerText=nq.m;qR.innerText=nq.r;save();
@@ -190,22 +199,37 @@ return a+angDiff(a,b)*t;
 
 function bm(bx,by,col,n){for(let i=0;i<n;i++){let a=Math.random()*6.28,s=Math.random()*4.5+1;pts.push({x:bx,y:by,vx:Math.cos(a)*s,vy:Math.sin(a)*s,c:col,a:1,r:Math.random()*3+1.5});}}
 
-setInterval(()=>{
-if(pause)return;
+function spawn(){
 if(ens.length<12){
+const M=MAPS[harita];
 const L=level();
 const want=qs[qi%qs.length].tp==='b'||(kl>0&&kl%5===0);
 const boss=want&&!ens.some(e=>e.b);
-const list=Object.keys(FOES).filter(k=>!!FOES[k].boss===boss&&L>=FOES[k].lv);
+const list=(boss?M.bosses:M.foes).filter(k=>L>=FOES[k].lv||(boss&&M.bosses.length===1));
 const type=list[Math.floor(Math.random()*list.length)],t=FOES[type];
 let ex,ey;do{ex=Math.random()*W;ey=Math.random()*H;}while(Math.hypot(ex-p.x,ey-p.y)<550);
 // Güçlendikçe düşman da dayanıklılaşır (yükseltmeler yine avantaj sağlar)
-const can=Math.round(t.hp*DAYANIKLILIK*(1+(L-1)*.08)*Math.pow(p.d*SHIPS[p.s].dm/15,.75));
-ens.push({type:type,x:ex,y:ey,hp:can,mh:can,a:0,cd:0,b:boss,r:t.size*.36});
+const can=Math.round(t.hp*DAYANIKLILIK*(1+(L-1)*.08)*Math.pow(p.d*SHIPS[p.s].dm/15,.75)*M.hp);
+ens.push({type:type,x:ex,y:ey,hp:can,mh:can,a:0,cd:0,b:boss,r:t.size*.36,dk:M.dmg,odul:M.odul});
 if(boss)say(t.name+' GELDİ!');
 }
 if(crs.length<25)crs.push({x:Math.random()*W,y:Math.random()*H});
-},1800);
+}
+setInterval(()=>{if(!pause)spawn();},1800);
+
+function portalKontrol(){
+if(portalBekle>0){portalBekle--;return;}
+const g=MAPS[harita].portals.find(q=>Math.hypot(p.x-q[0],p.y-q[1])<55);
+if(!g)return;
+const hedef=g[2],M=MAPS[hedef];
+if(level()<M.lv){say(M.name+': Seviye '+M.lv+' gerekli');portalBekle=150;return;}
+// hedef haritada geri dönüş portalının yanında, merkeze doğru belir
+const d=M.portals.find(q=>q[2]===harita),a=Math.atan2(H/2-d[1],W/2-d[0]);
+harita=hedef;p.x=d[0]+Math.cos(a)*150;p.y=d[1]+Math.sin(a)*150;
+ens=[];crs=[];els=[];ls=[];pts=[];txt=[];locked=null;portalBekle=90;
+for(let i=0;i<7;i++)spawn();
+say(M.name);snd('c');save();
+}
 
 function drawShip(){
 const s=sprites[p.s],len=SHIPS[p.s].size;if(!s)return;
@@ -226,7 +250,7 @@ e.hp-=d;
 txt.push({x:e.x+(Math.random()-.5)*30,y:e.y-30,s:Math.round(d),c:crit?'#fd0':'#fff',a:1});
 if(e.hp<=0){
 if(locked===e)locked=null;bm(e.x,e.y,FOES[e.type].col,e.b?35:18);shake=e.b?18:6;
-cr+=FOES[e.type].cr;kl++;gainXp(FOES[e.type].xp);qChk(e.b?'b':'k');ens.splice(ens.indexOf(e),1);snd('b');ui();
+cr+=Math.round(FOES[e.type].cr*(e.odul||1));kl++;gainXp(Math.round(FOES[e.type].xp*(e.odul||1)));qChk(e.b?'b':'k');ens.splice(ens.indexOf(e),1);snd('b');ui();
 }
 }
 
@@ -272,6 +296,7 @@ tk++;
 if(pause)return;
 lastHit++;
 skillTick();
+portalKontrol();
 if(lastHit>180&&p.sh<maxSh()){p.sh=Math.min(maxSh(),p.sh+maxSh()*.003);ui();}
 if(locked&&(!ens.includes(locked)||dist(locked)>550))locked=null;
 if(cool>0)cool--;
@@ -313,7 +338,7 @@ e.x+=(dx/ds)*t.v*m-(dy/ds)*t.v*side;e.y+=(dy/ds)*t.v*m+(dx/ds)*t.v*side;
 }
 if(ds<t.range+140&&++e.cd>t.cd){
 e.cd=0;
-t.fan.forEach(o=>els.push({x:e.x+Math.cos(e.a+o)*e.r,y:e.y+Math.sin(e.a+o)*e.r,vx:Math.cos(e.a+o)*t.bv,vy:Math.sin(e.a+o)*t.bv,d:t.d,l:Math.round((t.range+200)/t.bv),col:t.col}));
+t.fan.forEach(o=>els.push({x:e.x+Math.cos(e.a+o)*e.r,y:e.y+Math.sin(e.a+o)*e.r,vx:Math.cos(e.a+o)*t.bv,vy:Math.sin(e.a+o)*t.bv,d:Math.round(t.d*(e.dk||1)),l:Math.round((t.range+200)/t.bv),col:t.col}));
 }
 });
 els=els.filter(l=>{
@@ -341,15 +366,15 @@ acc+=Math.min(now-last,100);last=now;
 while(acc>=1000/60){update();acc-=1000/60;}
 
 let cx=p.x-c.width/2,cy=p.y-c.height/2;
-x.fillStyle='#02050d';x.fillRect(0,0,c.width,c.height);
+x.fillStyle=MAPS[harita].bg;x.fillRect(0,0,c.width,c.height);
 x.save();x.translate(-cx,-cy);
 if(shake>.5){x.translate((Math.random()-.5)*shake,(Math.random()-.5)*shake);shake*=.85;}
 
-x.strokeStyle='rgba(0,170,255,0.06)';x.lineWidth=1;
+x.strokeStyle=MAPS[harita].grid;x.lineWidth=1;
 for(let i=0;i<=W;i+=200){x.beginPath();x.moveTo(i,0);x.lineTo(i,H);x.stroke();x.beginPath();x.moveTo(0,i);x.lineTo(W,i);x.stroke();}
 x.strokeStyle='rgba(0,200,255,0.4)';x.lineWidth=4;x.strokeRect(0,0,W,H);
 
-pl.forEach(o=>{
+MAPS[harita].planets.forEach(o=>{
 let pg=x.createRadialGradient(o.x-o.r*.3,o.y-o.r*.3,10,o.x,o.y,o.r*1.25);
 pg.addColorStop(0,o.c1);pg.addColorStop(.75,o.c2);pg.addColorStop(1,'transparent');
 x.fillStyle=pg;x.beginPath();x.arc(o.x,o.y,o.r*1.25,0,6.28);x.fill();
@@ -357,6 +382,18 @@ if(o.ring){x.save();x.translate(o.x,o.y);x.rotate(-.4);x.strokeStyle='rgba(150,2
 });
 
 st.forEach(s=>{x.fillStyle=s.c;x.globalAlpha=.3+Math.abs(Math.sin(tk*.02+s.a*9))*.7;x.fillRect(s.x,s.y,s.r,s.r);});x.globalAlpha=1;
+
+MAPS[harita].portals.forEach(([px,py,hd])=>{
+const acik=level()>=MAPS[hd].lv,col=acik?'#0ff':'#f55';
+x.save();x.translate(px,py);
+const g=x.createRadialGradient(0,0,5,0,0,60);g.addColorStop(0,col);g.addColorStop(1,'transparent');
+x.globalAlpha=.45;x.fillStyle=g;x.beginPath();x.arc(0,0,60,0,6.28);x.fill();x.globalAlpha=1;
+x.strokeStyle=col;x.lineWidth=4;
+[[46,1],[34,-1.5],[22,2]].forEach(([r,h])=>{x.save();x.rotate(tk*.02*h);x.setLineDash([r*.9,r*.5]);x.beginPath();x.arc(0,0,r,0,6.28);x.stroke();x.restore();});
+x.textAlign='center';x.fillStyle='#fff';x.font='bold 12px sans-serif';x.fillText(MAPS[hd].name,0,-68);
+if(!acik){x.fillStyle=col;x.fillText('Seviye '+MAPS[hd].lv,0,-54);}
+x.restore();
+});
 
 crs.forEach(o=>{
 x.save();x.translate(o.x,o.y);x.rotate(tk*.04);
@@ -400,8 +437,11 @@ const L=level(),oran=(xp-xpFor(L))/(xpFor(L+1)-xpFor(L));
 x.fillStyle='#061226dd';x.fillRect(10,80,190,18);x.fillStyle='#a6f';x.fillRect(10,80,190*oran,18);
 x.fillStyle='#fff';x.font='bold 11px sans-serif';x.textAlign='center';x.fillText('Seviye '+L+'  ·  '+(xp-xpFor(L))+'/'+(100*L)+' XP',105,93);
 
+x.textAlign='left';x.fillStyle='#9cf';x.font='bold 11px sans-serif';x.fillText(MAPS[harita].name,12,112);
+
 let mx=c.width-110,my=10,ms=100;
 x.fillStyle='#061226dd';x.fillRect(mx,my,ms,ms);x.strokeStyle='#0af';x.lineWidth=1.5;x.strokeRect(mx,my,ms,ms);
+x.fillStyle='#fff';MAPS[harita].portals.forEach(q=>x.fillRect(mx+q[0]/W*ms-3,my+q[1]/H*ms-3,6,6));
 x.fillStyle='#0fc';crs.forEach(o=>x.fillRect(mx+o.x/W*ms,my+o.y/H*ms,2,2));
 ens.forEach(e=>{x.fillStyle=e.b?'#f0f':'#f33';x.fillRect(mx+e.x/W*ms-1,my+e.y/H*ms-1,e.b?4:3,e.b?4:3);});
 x.fillStyle='#0ff';x.fillRect(mx+p.x/W*ms-2,my+p.y/H*ms-2,4,4);
