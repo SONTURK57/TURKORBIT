@@ -1,6 +1,7 @@
 {
   "name": "TurkOrbit Uzay Savaşı",
   "short_name": "TurkOrbit",
+  "description": "2D Uzay Savas Oyunu",
   "start_url": "/TURKORBIT/index.html",
   "scope": "/TURKORBIT/",
   "display": "fullscreen",
