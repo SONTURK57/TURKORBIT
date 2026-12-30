@@ -16,7 +16,7 @@ o.start(n);o.stop(n+.18);
 
 let sv=JSON.parse(localStorage.getItem('to_save'))||{};
 let p={x:1000,y:1000,vx:0,vy:0,a:0,ta:0,s:sv.s||'Phoenix',sp:sv.sp||4,d:sv.d||15,ms:sv.ms||50,sh:sv.ms||50,mh:sv.mh||100,hp:sv.mh||100,hit:0};
-let cr=sv.cr||0,kl=sv.kl||0,qi=sv.qi||0,qp=sv.qp||0,pause=false,ls=[],els=[],ens=[],crs=[],pts=[],jId=null,tk=0;
+let cr=sv.cr||0,kl=sv.kl||0,qi=sv.qi||0,qp=sv.qp||0,pause=false,ls=[],els=[],ens=[],crs=[],pts=[],jId=null,tk=0,locked=null;
 let qs=[{t:'Kristal Topla',tp:'c',m:5,r:100},{t:'Düşman Yok Et',tp:'k',m:3,r:150},{t:'Kristal Topla',tp:'c',m:10,r:200},{t:'Boss Avla',tp:'b',m:1,r:350}];
 let st=Array.from({length:220},()=>({x:Math.random()*W,y:Math.random()*H,r:Math.random()*2+.4,c:Math.random()>.7?'#8cf':'#fff',a:Math.random()}));
 let pl=[
@@ -47,7 +47,6 @@ if(t==='r'&&cr>=50){cr-=50;p.hp=p.mh;p.sh=p.ms;snd('c');}
 save();ui();
 }
 
-// Gecikmesiz Sabit Merkezli Joystick Kontrolü
 let jCenter={x:76,y:innerHeight-76};
 window.addEventListener('resize',()=>{c.width=innerWidth;c.height=innerHeight;jCenter={x:76,y:innerHeight-76};});
 
@@ -63,13 +62,18 @@ p.vx=(dx/maxR)*p.sp;p.vy=(dy/maxR)*p.sp;
 if(ds>4)p.ta=Math.atan2(dy,dx);
 }
 
-// Tam Merkezden ve Gemi Burnundan Çıkan Lazer Ateşi
+// Kilitli Hedef Sistemi & Sekmesiz Lazer Ateşi
 fBtn.ontouchstart=e=>{
 e.preventDefault();if(pause||!ens.length)return;
-let t=ens.reduce((a,b)=>Math.hypot(b.x-p.x,b.y-p.y)<Math.hypot(a.x-p.x,a.y-p.y)?b:a);
-if(Math.hypot(t.x-p.x,t.y-p.y)>460)return;
-snd('l');let a=Math.atan2(t.y-p.y,t.x-p.x);p.a=a;p.ta=a;
-let nx=p.x+Math.cos(a)*16,ny=p.y+Math.sin(a)*16;
+if(!locked||!ens.includes(locked)||Math.hypot(locked.x-p.x,locked.y-p.y)>520){
+let near=ens.reduce((a,b)=>Math.hypot(b.x-p.x,b.y-p.y)<Math.hypot(a.x-p.x,a.y-p.y)?b:a);
+if(Math.hypot(near.x-p.x,near.y-p.y)>460){locked=null;return;}
+locked=near;
+}
+snd('l');
+let a=Math.atan2(locked.y-p.y,locked.x-p.x);
+p.ta=a;
+let nx=p.x+Math.cos(p.a)*16,ny=p.y+Math.sin(p.a)*16;
 if(p.s==='Phoenix'){
 ls.push({x:nx,y:ny,vx:Math.cos(a)*13,vy:Math.sin(a)*13,l:38});
 }else{
@@ -106,7 +110,8 @@ function loop(){
 tk++;
 if(!pause){
 if(p.sh<p.ms){p.sh+=.05;ui();}
-p.a=lerpAngle(p.a,p.ta,0.22);
+if(locked&&(!ens.includes(locked)||Math.hypot(locked.x-p.x,locked.y-p.y)>550))locked=null;
+p.a=lerpAngle(p.a,p.ta,0.18);
 p.x=Math.max(35,Math.min(W-35,p.x+p.vx));p.y=Math.max(35,Math.min(H-35,p.y+p.vy));
 if(Math.hypot(p.vx,p.vy)>.4&&tk%2===0){
 let bx=p.x-Math.cos(p.a)*20,by=p.y-Math.sin(p.a)*20;
@@ -118,7 +123,7 @@ l.x+=l.vx;l.y+=l.vy;if(--l.l<=0){ls.splice(li,1);return;}
 ens.forEach((e,ei)=>{
 if(Math.hypot(l.x-e.x,l.y-e.y)<(e.b?45:28)){
 e.hp-=p.d;bm(l.x,l.y,'#0ff',5);ls.splice(li,1);
-if(e.hp<=0){bm(e.x,e.y,e.b?'#f0f':'#fa0',e.b?35:18);cr+=e.b?250:60;kl++;qChk(e.b?'b':'k');ens.splice(ei,1);snd('b');ui();}
+if(e.hp<=0){if(locked===e)locked=null;bm(e.x,e.y,e.b?'#f0f':'#fa0',e.b?35:18);cr+=e.b?250:60;kl++;qChk(e.b?'b':'k');ens.splice(ei,1);snd('b');ui();}
 }
 });
 });
@@ -132,7 +137,7 @@ l.x+=l.vx;l.y+=l.vy;if(--l.l<=0){els.splice(i,1);return;}
 if(Math.hypot(l.x-p.x,l.y-p.y)<26){
 els.splice(i,1);bm(l.x,l.y,'#f60',6);snd('b');
 if(p.sh>0){p.sh-=l.d;p.hit=12;}else p.hp-=l.d;
-if(p.hp<=0){alert('Geminiz imha edildi! Tamir edildiniz.');p.hp=p.mh;p.sh=p.ms;p.x=1000;p.y=1000;}
+if(p.hp<=0){locked=null;alert('Geminiz imha edildi! Tamir edildiniz.');p.hp=p.mh;p.sh=p.ms;p.x=1000;p.y=1000;}
 ui();
 }
 });
@@ -161,6 +166,14 @@ x.save();x.translate(o.x,o.y);x.rotate(tk*.04);
 x.fillStyle='#00ffcc';x.shadowBlur=12;x.shadowColor='#00ffcc';
 x.beginPath();x.moveTo(0,-9);x.lineTo(7,0);x.lineTo(0,9);x.lineTo(-7,0);x.closePath();x.fill();x.restore();
 });
+
+// Kilitli Hedef Halkası (DarkOrbit Tarzı)
+if(locked){
+x.save();x.translate(locked.x,locked.y);x.rotate(tk*.03);
+x.strokeStyle='#ff3333';x.lineWidth=2;x.setLineDash([10,6]);
+x.beginPath();x.arc(0,0,locked.b?54:34,0,6.28);x.stroke();
+x.restore();
+}
 
 ens.forEach(e=>{
 let w=e.b?76:42,sz=e.b?96:54;
@@ -193,3 +206,4 @@ x.fillStyle='#0ff';x.fillRect(mx+p.x/W*ms-2,my+p.y/H*ms-2,4,4);
 requestAnimationFrame(loop);
 }
 loop();
+
