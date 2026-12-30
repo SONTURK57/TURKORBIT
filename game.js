@@ -92,7 +92,7 @@ if(crs.length<25)crs.push({x:Math.random()*W,y:Math.random()*H});
 },1800);
 
 function drawSprite(img,px,py,ang,size,tint){
-x.save();x.translate(px,py);x.rotate(ang+1.57);
+x.save();x.translate(px,py);x.rotate(ang);
 if(img&&img.complete&&img.naturalWidth>0){
 x.drawImage(img,-size/2,-size/2,size,size);
 if(tint){x.globalCompositeOperation='source-atop';x.fillStyle=tint;x.fillRect(-size/2,-size/2,size,size);}
