@@ -16,7 +16,19 @@ korsan:      {name:'Korsan',       lv:1,hp:45, v:1.5,range:170,d:10,cd:85, bv:6.
 ksenomanta:  {name:'Ksenomanta',   lv:3,hp:40, v:2.6,range:110,d:7, cd:55, bv:7,  fan:[0],     size:72, cr:80, xp:30,col:'#b7f'},
 aegiskuantum:{name:'Aegis Kuantum',lv:6,hp:130,v:1.1,range:300,d:22,cd:120,bv:10, fan:[0],     size:88, cr:160,xp:55,col:'#8ef'},
 vexboss:     {name:'VEX',     boss:true,lv:1,hp:450,v:.8, range:240,d:12,cd:80, bv:5,  fan:[0,.785,1.571,2.356,3.142,3.927,4.712,5.498],size:160,cr:350, xp:180,col:'#fb3'},
-azkharboss:  {name:'AZKHAR',  boss:true,lv:8,hp:700,v:1.3,range:200,d:16,cd:60, bv:7.5,fan:[-.4,-.2,0,.2,.4],size:190,cr:600, xp:300,col:'#f4a'}
+azkharboss:  {name:'AZKHAR',  boss:true,lv:8,hp:700,v:1.3,range:200,d:16,cd:60, bv:7.5,fan:[-.4,-.2,0,.2,.4],size:190,cr:600, xp:300,col:'#f4a'},
+// Nebula Bölgesi
+nebulanpc:{name:'Nebula Avcısı',lv:6,hp:60,v:1.8,range:180,d:14,cd:70,bv:7.5,fan:[0],size:92,cr:90,xp:30,col:'#9df'},
+nebulaprizma:{name:'Nebula Prizma',lv:6,hp:90,v:1.3,range:260,d:20,cd:95,bv:9,fan:[-.08,.08],size:96,cr:130,xp:45,col:'#c9f'},
+nebulabuzul:{name:'Nebula Buzul',lv:6,hp:170,v:0.8,range:210,d:24,cd:110,bv:5.5,fan:[-.3,0,.3],size:100,cr:190,xp:65,col:'#cff'},
+nebulaboss:{name:'BUZ EJDERİ',boss:true,lv:6,hp:750,v:1.2,range:230,d:20,cd:70,bv:7,fan:[-.5,-.25,0,.25,.5],size:200,cr:600,xp:300,col:'#8cf'},
+nebulaboss2:{name:'NEBULA KOMUTANI',boss:true,lv:6,hp:620,v:1.9,range:190,d:17,cd:40,bv:9,fan:[-.12,0,.12],size:170,cr:550,xp:280,col:'#eef'},
+// Kızıl Uçurum
+kizilizci:{name:'Kızıl İzci',lv:12,hp:70,v:2.7,range:140,d:14,cd:45,bv:8,fan:[0],size:84,cr:140,xp:45,col:'#fd4'},
+kizilnpc:{name:'Kızıl Muhafız',lv:12,hp:140,v:1.1,range:200,d:20,cd:90,bv:7,fan:[-.1,.1],size:92,cr:200,xp:70,col:'#fa5'},
+kizil2:{name:'Kızıl Halka',lv:12,hp:160,v:1,range:250,d:22,cd:120,bv:6,fan:[0,1.571,3.142,4.712],size:104,cr:240,xp:80,col:'#f96'},
+kiziltonton:{name:'Kızıl Tonton',lv:12,hp:240,v:0.7,range:280,d:30,cd:130,bv:8,fan:[-.15,0,.15],size:120,cr:320,xp:110,col:'#f66'},
+kizilboss:{name:'KIZIL AKREP',boss:true,lv:12,hp:1100,v:1.4,range:210,d:28,cd:65,bv:8,fan:[-.6,-.3,0,.3,.6],size:210,cr:1200,xp:500,col:'#f42'}
 };
 const DAYANIKLILIK=2.5; // düşman canı çarpanı: büyütürsen daha zor ölürler
 const foeImg={};
@@ -91,13 +103,13 @@ let qs=[{t:'Kristal Topla',tp:'c',m:5,r:100},{t:'Düşman Yok Et',tp:'k',m:3,r:1
 let st=Array.from({length:220},()=>({x:Math.random()*W,y:Math.random()*H,r:Math.random()*2+.4,c:Math.random()>.7?'#8cf':'#fff',a:Math.random()}));
 // HARİTALAR: lv=giriş seviyesi, foes/bosses=düşmanlar, hp/dmg/odul=çarpanlar, portals=[x,y,hedef harita]
 const MAPS=[
-{name:'Anadolu Sektörü',lv:1,bg:'#02050d',grid:'rgba(0,170,255,0.06)',foes:['korsan','ksenomanta'],bosses:['vexboss'],hp:1,dmg:1,odul:1,
+{name:'Anadolu Sektörü',lv:1,bg:'#02050d',grid:'rgba(0,170,255,0.06)',foes:['korsan','ksenomanta','aegiskuantum'],bosses:['vexboss','azkharboss'],hp:1,dmg:1,odul:1,
 portals:[[1850,1000,1]],
 planets:[{x:420,y:420,r:95,c1:'#2e6bc6',c2:'#08162e',ring:true},{x:1550,y:580,r:130,c1:'#7a2896',c2:'#180521'},{x:880,y:1620,r:105,c1:'#1d7a68',c2:'#051c17',ring:true}]},
-{name:'Nebula Bölgesi',lv:6,bg:'#0c0418',grid:'rgba(190,90,255,0.08)',foes:['ksenomanta','aegiskuantum'],bosses:['vexboss','azkharboss'],hp:1.3,dmg:1.3,odul:1.6,
+{name:'Nebula Bölgesi',lv:6,bg:'#0c0418',grid:'rgba(190,90,255,0.08)',foes:['nebulanpc','nebulaprizma','nebulabuzul'],bosses:['nebulaboss','nebulaboss2'],hp:1.3,dmg:1.3,odul:1.6,
 portals:[[150,1000,0],[1000,150,2]],
 planets:[{x:600,y:500,r:170,c1:'#b0369a',c2:'#21051d',ring:true},{x:1500,y:1400,r:120,c1:'#4a45c0',c2:'#0a0826'},{x:450,y:1650,r:70,c1:'#d06a9a',c2:'#2a0815'}]},
-{name:'Kızıl Uçurum',lv:12,bg:'#140303',grid:'rgba(255,80,60,0.08)',foes:['korsan','ksenomanta','aegiskuantum'],bosses:['azkharboss'],hp:1.8,dmg:1.8,odul:2.5,
+{name:'Kızıl Uçurum',lv:12,bg:'#140303',grid:'rgba(255,80,60,0.08)',foes:['kizilizci','kizilnpc','kizil2','kiziltonton'],bosses:['kizilboss'],hp:1.8,dmg:1.8,odul:2.5,
 portals:[[1000,1850,1]],
 planets:[{x:1000,y:700,r:220,c1:'#c0391b',c2:'#1c0402'},{x:300,y:1400,r:90,c1:'#e08a20',c2:'#271003',ring:true},{x:1700,y:400,r:75,c1:'#8a2020',c2:'#170303'}]}
 ];
